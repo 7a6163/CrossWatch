@@ -111,3 +111,14 @@ def test_episode_partial_playback_is_not_imported():
         )
     ])
     assert history.build_index(adapter) == {}
+
+
+def test_legacy_show_guid_stays_off_episode_ids():
+    ids, show_ids = history._row_ids({
+        "rating_key": "9",
+        "grandparent_rating_key": "5",
+        "guid": "com.plexapp.agents.xbmcnfotv://317047/1/2?lang=xn",
+        "grandparent_guid": "com.plexapp.agents.xbmcnfotv://317047?lang=xn",
+    })
+    assert ids == {"plex": "9"}
+    assert show_ids == {"plex": "5", "tvdb": "317047"}

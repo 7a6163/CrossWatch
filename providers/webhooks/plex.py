@@ -46,7 +46,7 @@ _LAST_FINISH_BY_ACC: dict[str, dict[str, Any]] = {}
 _LAST_RATING_BY_ACC: dict[tuple[str, str, str, str], dict[str, Any]] = {}
 
 
-_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.imdb|imdb)://(tt\d+)", re.I)
+_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.(?:imdb|xbmcnfo)|imdb)://(tt\d+)", re.I)
 _PAT_TMDB = re.compile(r"(?:com\.plexapp\.agents\.tmdb|tmdb)://(\d+)", re.I)
 _PAT_TVDB = re.compile(r"(?:com\.plexapp\.agents\.thetvdb|thetvdb|tvdb)://(\d+)", re.I)
 

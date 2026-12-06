@@ -1,6 +1,8 @@
 # CrossWatch test scripts
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from cw_platform.id_map import (
     canonical_key,
     ids_from_guid,
@@ -9,7 +11,11 @@ from cw_platform.id_map import (
     merge_ids,
     minimal,
 )
+from providers.scrobble.scrobble import _ids_from_meta
+from providers.sync.plex._common import _build_minimal_from_row, ids_from_history_row, normalize
+from providers.sync.plex._recovery_db import _local_ids
 from providers.sync.trakt._common import normalize_watchlist_row
+from providers.webhooks.plex import _all_ids_from_metadata
 
 
 def test_ids_from_guid_common_patterns() -> None:
@@ -22,6 +28,69 @@ def test_ids_from_guid_common_patterns() -> None:
 
     out = ids_from_guid("plex://movie/5d7769e8f")
     assert out.get("guid", "").startswith("plex://")
+
+
+def test_ids_from_guid_xbmcnfo_agents() -> None:
+    assert ids_from_guid("com.plexapp.agents.xbmcnfo://tt12299608?lang=xn") == {"imdb": "tt12299608"}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://403245?lang=xn") == {"tvdb": "403245"}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://tt10432456?lang=xn") == {"imdb": "tt10432456"}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://5431580356316021290?lang=xn") == {}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://123456789?lang=xn") == {"tvdb": "123456789"}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://1234567890?lang=xn") == {}
+    # Season and episode guids carry the show's id, so they never yield ids of their own.
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://317047/1/2?lang=xn") == {}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://317047/1?lang=xn") == {}
+    assert ids_from_guid("com.plexapp.agents.xbmcnfotv://tt10432456/1/2?lang=xn") == {}
+
+
+def test_xbmcnfotv_episode_follows_the_legacy_episode_path() -> None:
+    assert _local_ids("com.plexapp.agents.thetvdb://81797/1/2") == ({"tvdb": "81797"}, 1, 2)
+    assert _local_ids("com.plexapp.agents.xbmcnfotv://317047/1/2") == ({"tvdb": "317047"}, 1, 2)
+    assert _local_ids("com.plexapp.agents.xbmcnfotv://5431580356316021290/1/2") == ({}, 1, 2)
+
+
+def test_xbmcnfotv_plex_episode_gets_show_ids_and_numbers_only() -> None:
+    episode = SimpleNamespace(
+        type="episode", title="Episode 2", year=2023, ratingKey=900, librarySectionID=3,
+        guid="com.plexapp.agents.xbmcnfotv://317047/1/2?lang=xn", guids=[],
+        grandparentGuid="com.plexapp.agents.xbmcnfotv://317047?lang=xn", grandparentRatingKey=55,
+        grandparentTitle="Show", parentIndex=1, seasonNumber=1, index=2,
+    )
+    item = normalize(episode)
+
+    assert not {"tvdb", "imdb", "tmdb"} & set(item["ids"])
+    assert item["show_ids"] == {"tvdb": "317047", "plex": "55"}
+    assert (item["season"], item["episode"]) == (1, 2)
+    assert canonical_key(item) == "tvdb:317047#s01e02"
+
+
+def test_xbmcnfotv_plex_history_row_keeps_the_show_id_off_the_episode() -> None:
+    row = {
+        "type": "episode", "ratingKey": "900", "grandparentRatingKey": "55", "grandparentTitle": "Show",
+        "parentIndex": 1, "index": 2, "viewedAt": 1700000000,
+        "guid": "com.plexapp.agents.xbmcnfotv://317047/1/2?lang=xn",
+        "parentGuid": "com.plexapp.agents.xbmcnfotv://317047/1?lang=xn",
+        "grandparentGuid": "com.plexapp.agents.xbmcnfotv://317047?lang=xn",
+    }
+    ids = ids_from_history_row(row)
+    item = _build_minimal_from_row(row, ids)
+
+    assert ids == {"plex": "900"}
+    assert not {"tvdb", "imdb", "tmdb"} & set(item["ids"])
+    assert item["show_ids"] == {"tvdb": "317047", "plex": "55"}
+    assert canonical_key(item) == "tvdb:317047#s01e02"
+
+
+def test_legacy_thetvdb_history_row_ids_are_unchanged() -> None:
+    row = {"type": "episode", "ratingKey": "901", "guid": "com.plexapp.agents.thetvdb://81797/1/2?lang=en",
+           "grandparentGuid": "com.plexapp.agents.thetvdb://81797?lang=en"}
+    assert ids_from_history_row(row) == {"plex": "901", "tvdb": "81797"}
+
+
+def test_xbmcnfo_movie_guid_in_scrobble_and_webhook_parsers() -> None:
+    guid = "com.plexapp.agents.xbmcnfo://tt12299608?lang=xn"
+    assert _ids_from_meta({"guid": guid}) == {"imdb": "tt12299608"}
+    assert _all_ids_from_metadata({"guid": guid}) == {"imdb": "tt12299608"}
 
 
 def test_ids_from_jellyfin_providerids_normalizes() -> None:

@@ -81,7 +81,9 @@ def _local_ids(guid: str) -> tuple[dict[str, str], int | None, int | None]:
     if guid.lower().startswith(("plex://", "com.plexapp.agents.hama://")):
         return {}, None, None
     path = _AGENT_PATH.match(guid)
-    return _external(ids_from_guid(guid)), _int(path.group(1)) if path else None, _int(path.group(2)) if path else None
+    # An agent episode guid (<show>/<season>/<episode>) only identifies the show; parse that part.
+    show_guid = guid.rsplit("/", 2)[0] if path else guid
+    return _external(ids_from_guid(show_guid)), _int(path.group(1)) if path else None, _int(path.group(2)) if path else None
 
 
 def _hama_episode(guid: str, release_tag: str) -> tuple[dict[str, str], int | None, int | None]:

@@ -157,6 +157,11 @@ _GUID_PATTERNS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"com\.plexapp\.agents\.imdb://(?P<imdb>tt\d+)", re.I), "imdb"),
     (re.compile(r"com\.plexapp\.agents\.themoviedb://(?P<tmdb>\d+)", re.I), "tmdb"),
     (re.compile(r"com\.plexapp\.agents\.thetvdb://(?P<tvdb>\d+)", re.I), "tvdb"),
+    # XBMCnfo agents put the NFO's default id in the guid. TV ids count only on show guids: season and episode
+    # guids (<show>/<season>/<episode>) carry the show's id, and 10+ digits is the agent's hash fallback.
+    (re.compile(r"com\.plexapp\.agents\.xbmcnfo://(?P<imdb>tt\d+)", re.I), "imdb"),
+    (re.compile(r"com\.plexapp\.agents\.xbmcnfotv://(?P<imdb>tt\d+)(?![\d/])", re.I), "imdb"),
+    (re.compile(r"com\.plexapp\.agents\.xbmcnfotv://(?P<tvdb>\d{1,9})(?![\d/])", re.I), "tvdb"),
     # generic schemes
     (re.compile(r"imdb://(?:title/)?(?P<imdb>tt\d+)", re.I), "imdb"),
     (re.compile(r"tmdb://(?:(?:movie|show|tv)/)?(?P<tmdb>\d+)", re.I), "tmdb"),

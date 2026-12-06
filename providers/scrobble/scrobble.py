@@ -52,7 +52,7 @@ def _i(x: Any) -> int | None:
         return None
 
 
-_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.imdb|imdb)://(tt\d+)", re.I)
+_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.(?:imdb|xbmcnfo)|imdb)://(tt\d+)", re.I)
 _PAT_TMDB = re.compile(r"(?:com\.plexapp\.agents\.tmdb|tmdb)://(\d+)", re.I)
 _PAT_TVDB = re.compile(r"(?:com\.plexapp\.agents\.thetvdb|thetvdb|tvdb)://(\d+)", re.I)
 

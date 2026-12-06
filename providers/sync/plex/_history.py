@@ -132,6 +132,8 @@ def _row_guids(row: Mapping[str, Any]) -> list[str]:
     g = row.get("guid")
     if g:
         vals.append(str(g))
+        # Legacy agents (e.g. xbmcnfo) only carry ids here, with a ?lang suffix; also index them the way lookups spell them.
+        vals += [f"{k}://{v}" for k, v in ids_from_guid(str(g)).items() if k != "guid"]
     for gg in row.get("Guid") or []:
         gid = gg.get("id") if isinstance(gg, Mapping) else None
         if gid:

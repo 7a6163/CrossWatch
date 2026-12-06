@@ -1828,7 +1828,8 @@ def ids_from_history_row(row: Any) -> dict[str, str]:
         ids["plex"] = str(rk)
     for n in ("guid", "grandparentGuid", "parentGuid"):
         g = _row_get(row, n)
-        if g:
+        # A legacy agent's show/season guid holds the show's id, not this item's; show ids are read separately.
+        if g and (n == "guid" or not str(g).lower().startswith("com.plexapp.agents.")):
             ids.update(ids_from_guid(str(g)))
     try:
         gg = _row_get(row, "Guid") or []

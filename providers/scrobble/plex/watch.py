@@ -44,6 +44,7 @@ from providers.scrobble.manual_marks import (
     parse_epoch,
     wants_marks,
 )
+from cw_platform.id_map import ids_from_guid
 from cw_platform.played_writes import written_by_crosswatch
 from providers.scrobble.media_filters import event_ignore_reason, log_media_filter_drop
 from providers.scrobble.sources import source_enabled
@@ -267,6 +268,11 @@ def _safe_int(x: Any) -> int | None:
         return int(x)
     except Exception:
         return None
+
+def _own_guid_ids(item: Any) -> dict[str, str]:
+    # Legacy agents (e.g. xbmcnfo, xbmcnfotv) have no Guid children; their ids live in the item's own guid.
+    return {k: v for k, v in ids_from_guid(getattr(item, "guid", None)).items() if k != "guid"}
+
 
 def _ids_from_guids_any(guids: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
@@ -706,6 +712,9 @@ class WatchService:
             "duration": _safe_int(getattr(it, "duration", None)),
             "parents": [key for key in (_safe_int(getattr(it, "parentRatingKey", None)), _safe_int(getattr(it, "grandparentRatingKey", None))) if key],
         }
+        if not info["ids"] and info["type"] == "movie":
+            # Episodes are skipped: a legacy episode guid holds the show's id.
+            info["ids"] = _own_guid_ids(it)
         if info["type"] == "episode":
             try:
                 show = it.show()
@@ -714,7 +723,7 @@ class WatchService:
             if show is not None:
                 _no_reload(show)
             info["show_title"] = getattr(show, "title", None) if show else getattr(it, "grandparentTitle", None)
-            info["show_ids"] = _ids_from_guids_any(getattr(show, "guids", [])) if show else {}
+            info["show_ids"] = (_ids_from_guids_any(getattr(show, "guids", [])) or _own_guid_ids(show)) if show else {}
             try:
                 info["season"] = it.seasonNumber
             except Exception:
@@ -2453,7 +2462,7 @@ def autostart_from_config() -> WatchService | None:
 
 
 
-_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.imdb|imdb)://(tt\d+)", re.I)
+_PAT_IMDB = re.compile(r"(?:com\.plexapp\.agents\.(?:imdb|xbmcnfo)|imdb)://(tt\d+)", re.I)
 _PAT_TMDB = re.compile(r"(?:com\.plexapp\.agents\.tmdb|tmdb)://(\d+)", re.I)
 _PAT_TVDB = re.compile(r"(?:com\.plexapp\.agents\.thetvdb|thetvdb|tvdb)://(\d+)", re.I)
 

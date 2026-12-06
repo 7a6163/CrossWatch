@@ -956,6 +956,21 @@ def test_stop_reads_fresh_metadata(monkeypatch: pytest.MonkeyPatch) -> None:
     assert sink.events[-1].ids["tmdb"] == "987"
 
 
+def test_xbmcnfo_ids_come_from_the_main_guid(monkeypatch: pytest.MonkeyPatch) -> None:
+    movie = _Item(1234, "movie")
+    movie.guids, movie.guid = [], "com.plexapp.agents.xbmcnfo://tt12299608?lang=xn"
+    show = _Item(1236, "show")
+    show.guids, show.guid = [], "com.plexapp.agents.xbmcnfotv://317047?lang=xn"
+    episode = _Item(1235, "episode", show=show)
+    episode.guids, episode.guid = [], "com.plexapp.agents.xbmcnfotv://317047/1/2?lang=xn"
+    service, _ = _service(monkeypatch, _cfg(None), ItemPlex(["<MediaContainer />"], {1234: movie, 1235: episode}))
+
+    assert service._item_info(1234)["ids"] == {"imdb": "tt12299608"}
+    info = service._item_info(1235)
+    assert info["ids"] == {}
+    assert info["show_ids"] == {"tvdb": "317047"}
+
+
 def test_unmatched_item_is_cached_briefly(monkeypatch: pytest.MonkeyPatch) -> None:
     from providers.scrobble.plex import watch
 

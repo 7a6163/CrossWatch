@@ -128,3 +128,12 @@ def test_row_guids_reads_attribute_and_children() -> None:
 
     assert _row_guids(MOVIE_ROWS[0]) == ["plex://movie/aaa", "tmdb://603", "imdb://tt0133093"]
     assert _row_guids({"ratingKey": "9"}) == []
+
+
+def test_row_guids_lets_id_lookups_find_xbmcnfo_movies() -> None:
+    from providers.sync.plex._history import _row_guids, candidate_guids_from_ids
+
+    row = {"ratingKey": "14277", "guid": "com.plexapp.agents.xbmcnfo://tt12299608?lang=xn"}
+    lookups = {g.lower() for g in candidate_guids_from_ids({"ids": {"imdb": "tt12299608"}})}
+
+    assert lookups & {g.lower() for g in _row_guids(row)}

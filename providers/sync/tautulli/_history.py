@@ -229,8 +229,11 @@ def _row_ids(row: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
     if gp_rk:
         show_ids["plex"] = str(gp_rk)
 
+    show_guids = _collect_guids({k: row.get(k) for k in ("grandparent_guid", "grandparent_guids") if row.get(k)})
     for g in _collect_guids(row):
         gg = _clean_guid(g)
+        if g in show_guids and gg.lower().startswith("com.plexapp.agents."):
+            continue  # a legacy agent's show guid holds the show's id, not the episode's
         if gg.lower().startswith("plex://") and "guid" not in ids:
             ids["guid"] = gg
         try:
@@ -239,7 +242,7 @@ def _row_ids(row: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
             pass
         ids.update(_ids_from_plex_guid(gg))
 
-    for g in _collect_guids({k: row.get(k) for k in ("grandparent_guid", "grandparent_guids") if row.get(k)}):
+    for g in show_guids:
         gg = _clean_guid(g)
         if gg.lower().startswith("plex://") and "guid" not in show_ids:
             show_ids["guid"] = gg
